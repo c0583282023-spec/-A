@@ -1,0 +1,343 @@
+import React, { useState, useMemo } from 'react';
+import { 
+  Wallet, 
+  PiggyBank, 
+  Star, 
+  Plus, 
+  Trash2, 
+  CheckCircle2, 
+  AlertCircle,
+  Info,
+  Calendar,
+  ArrowDownCircle,
+  ArrowUpCircle,
+  Banknote,
+  Smile,
+  Sparkles,
+  Leaf,
+  Sun,
+  RotateCcw,
+  Percent
+} from 'lucide-react';
+
+const App = () => {
+  // יתרה התחלתית בחשבון (משתנה מחודש לחודש)
+  const [initialBalance, setInitialBalance] = useState(5000);
+
+  // רשימת תנועות (הכנסות והוצאות)
+  const [transactions, setTransactions] = useState([
+    { id: 1, type: 'income', description: 'משכורת', amount: 10000, date: new Date().toISOString().split('T')[0] },
+    { id: 2, type: 'expense', description: 'שכירות', amount: 4000, date: new Date().toISOString().split('T')[0] },
+  ]);
+
+  // הגדרת אחוז חיסכון רצוי מההכנסות
+  const [savingsPercent, setSavingsPercent] = useState(10);
+  
+  // רשימת חלומות
+  const [dreams, setDreams] = useState([
+    { id: 1, name: 'סמארטפון חדש', cost: 3500 },
+  ]);
+
+  // מצבי טפסים
+  const [transDesc, setTransDesc] = useState('');
+  const [transAmount, setTransAmount] = useState('');
+  const [transType, setTransType] = useState('expense');
+  const [newDreamName, setNewDreamName] = useState('');
+  const [newDreamCost, setNewDreamCost] = useState('');
+
+  // חישובים מרכזיים
+  const totals = useMemo(() => {
+    const totalIncome = transactions
+      .filter(t => t.type === 'income')
+      .reduce((sum, t) => sum + Number(t.amount), 0);
+    
+    const totalExpenses = transactions
+      .filter(t => t.type === 'expense')
+      .reduce((sum, t) => sum + Number(t.amount), 0);
+    
+    // חישוב סכום החיסכון בשקלים לפי האחוז שהוגדר
+    const calculatedSavingsAmount = (totalIncome * savingsPercent) / 100;
+    
+    const currentBankBalance = Number(initialBalance) + totalIncome - totalExpenses;
+    
+    // יתרה פנויה לחלומות: הכנסות פחות הוצאות ופחות סכום החיסכון המחושב
+    const surplus = totalIncome - totalExpenses - calculatedSavingsAmount;
+    
+    return { 
+      income: totalIncome, 
+      expenses: totalExpenses, 
+      savingsAmount: calculatedSavingsAmount,
+      surplus, 
+      currentBankBalance 
+    };
+  }, [transactions, savingsPercent, initialBalance]);
+
+  // פונקציות פעולה
+  const addTransaction = (e) => {
+    e.preventDefault();
+    if (!transDesc || !transAmount) return;
+    const newTrans = {
+      id: Date.now(),
+      description: transDesc,
+      amount: Number(transAmount),
+      type: transType,
+      date: new Date().toISOString().split('T')[0]
+    };
+    setTransactions([newTrans, ...transactions]);
+    setTransDesc('');
+    setTransAmount('');
+  };
+
+  const startNewMonth = () => {
+    // הפיכת היתרה הנוכחית ליתרה התחלתית ואיפוס תנועות
+    setInitialBalance(totals.currentBankBalance);
+    setTransactions([]);
+  };
+
+  const removeTransaction = (id) => setTransactions(transactions.filter(t => t.id !== id));
+  
+  const addDream = () => {
+    if (!newDreamName || !newDreamCost) return;
+    setDreams([...dreams, { id: Date.now(), name: newDreamName, cost: Number(newDreamCost) }]);
+    setNewDreamName(''); setNewDreamCost('');
+  };
+  
+  const removeDream = (id) => setDreams(dreams.filter(d => d.id !== id));
+
+  const getDreamAdvice = (cost) => {
+    if (totals.surplus <= 0) return { text: "כרגע התקציב לחוץ, כדאי להמתין.", color: "text-amber-700", bg: "bg-amber-50", icon: <AlertCircle size={16} /> };
+    if (cost <= totals.surplus) return { text: "זה אפשרי! הרכישה מתאימה לתקציב הפנוי שלך.", color: "text-emerald-700", bg: "bg-emerald-50", icon: <CheckCircle2 size={16} /> };
+    const months = Math.ceil(cost / totals.surplus);
+    return { text: `ייקח כ-${months} חודשים של חיסכון מהיתרה הפנויה.`, color: "text-sky-700", bg: "bg-sky-50", icon: <Info size={16} /> };
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F8FAF7] p-4 md:p-8 font-sans text-slate-800" dir="rtl">
+      <div className="max-w-6xl mx-auto">
+        
+        {/* כותרת וניווט עליון */}
+        <header className="mb-10 flex flex-col md:flex-row justify-between items-center gap-6">
+          <div className="flex items-center gap-4">
+            <div className="bg-[#E8F3E5] p-3 rounded-2xl">
+              <Leaf className="text-[#5A8D50] w-8 h-8" />
+            </div>
+            <div>
+              <h1 className="text-3xl font-bold text-[#3E5C36] flex items-center gap-2">
+                מעקב פיננסי אישי
+                <Sparkles className="text-yellow-400 w-5 h-5" />
+              </h1>
+              <p className="text-slate-500 italic">ניהול חכם לפי אחוזי חיסכון</p>
+            </div>
+          </div>
+          
+          <div className="flex flex-wrap justify-center gap-4">
+            <div className="bg-white px-5 py-3 rounded-2xl shadow-sm border border-[#E2E8E1] flex items-center gap-3">
+              <Banknote className="text-sky-500" />
+              <div className="text-sm">
+                <span className="text-slate-400 block font-medium">יתרה התחלתית</span>
+                <input 
+                  type="number" value={initialBalance} onChange={(e) => setInitialBalance(e.target.value)}
+                  className="font-bold text-lg w-24 outline-none border-b border-dashed border-slate-200 focus:border-[#5A8D50]"
+                /> ₪
+              </div>
+            </div>
+            <button 
+              onClick={startNewMonth}
+              className="bg-[#5A8D50] hover:bg-[#4A7441] text-white px-6 py-3 rounded-2xl shadow-md transition-all flex items-center gap-2 font-bold"
+            >
+              <RotateCcw size={18} />
+              סגירת חודש
+            </button>
+          </div>
+        </header>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          
+          {/* עמודה 1: סיכום והגדרות אחוזים */}
+          <div className="lg:col-span-4 space-y-6">
+            <div className="bg-white rounded-[2.5rem] p-8 shadow-sm border border-[#E2E8E1] relative overflow-hidden">
+              <h3 className="text-slate-400 font-bold text-sm uppercase mb-2">יתרה נוכחית בבנק</h3>
+              <div className="flex items-baseline gap-2 mb-8">
+                <span className="text-5xl font-black text-[#3E5C36]">{totals.currentBankBalance.toLocaleString()}</span>
+                <span className="text-2xl font-bold text-[#5A8D50]">₪</span>
+              </div>
+              
+              <div className="space-y-4">
+                <div className="bg-[#F9FCF8] p-4 rounded-2xl border border-[#EEF5EC]">
+                  <div className="flex justify-between items-center mb-3">
+                    <span className="text-sm text-slate-500 flex items-center gap-1 font-medium">
+                      <Percent size={14} className="text-[#5A8D50]" /> הגדרת אחוז חיסכון
+                    </span>
+                    <div className="flex items-center gap-1 bg-white border border-slate-100 rounded-lg px-2">
+                      <input 
+                        type="number" 
+                        value={savingsPercent} 
+                        onChange={(e) => setSavingsPercent(e.target.value)}
+                        className="w-12 text-center font-bold text-[#5A8D50] outline-none"
+                      />
+                      <span className="text-xs text-slate-400">%</span>
+                    </div>
+                  </div>
+                  <div className="flex justify-between items-center pt-2 border-t border-slate-100/50">
+                    <span className="text-sm text-slate-500">סכום לחיסכון (בשקלים):</span>
+                    <span className="font-bold text-[#5A8D50]">{totals.savingsAmount.toLocaleString()} ₪</span>
+                  </div>
+                </div>
+
+                <div className="bg-sky-50/50 p-4 rounded-2xl border border-sky-100/50">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-sky-700 flex items-center gap-1 font-medium">
+                      <Sun size={14} className="text-yellow-500" /> פנוי למימוש חלומות
+                    </span>
+                    <span className="font-bold text-sky-700">{totals.surplus.toLocaleString()} ₪</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-[#E8F3E5] rounded-[2rem] p-6 border border-[#D5E6D1]">
+              <h2 className="font-bold text-[#3E5C36] mb-4 flex items-center gap-2">
+                <Plus size={20} /> תנועה חדשה
+              </h2>
+              <form onSubmit={addTransaction} className="space-y-3">
+                <div className="grid grid-cols-2 gap-2 p-1 bg-white/50 rounded-xl">
+                  <button type="button" onClick={() => setTransType('expense')} className={`py-2 rounded-lg text-sm font-bold transition-all ${transType === 'expense' ? 'bg-white text-rose-600 shadow-sm' : 'text-slate-400'}`}>הוצאה</button>
+                  <button type="button" onClick={() => setTransType('income')} className={`py-2 rounded-lg text-sm font-bold transition-all ${transType === 'income' ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-400'}`}>הכנסה</button>
+                </div>
+                <input 
+                  type="text" value={transDesc} onChange={(e) => setTransDesc(e.target.value)}
+                  placeholder="תיאור (למשל: סופר)"
+                  className="w-full px-4 py-3 rounded-xl border border-[#D5E6D1] outline-none text-sm"
+                />
+                <div className="relative">
+                  <input 
+                    type="number" value={transAmount} onChange={(e) => setTransAmount(e.target.value)}
+                    placeholder="סכום"
+                    className="w-full px-4 py-3 rounded-xl border border-[#D5E6D1] outline-none text-sm"
+                  />
+                  <span className="absolute left-4 top-3 text-slate-300">₪</span>
+                </div>
+                <button type="submit" className="w-full py-3 bg-[#5A8D50] text-white rounded-xl font-bold hover:shadow-lg transition-all active:scale-95">הוסף תנועה</button>
+              </form>
+            </div>
+          </div>
+
+          {/* עמודה 2: יומן תנועות */}
+          <div className="lg:col-span-4 bg-white rounded-[2.5rem] p-8 shadow-sm border border-[#E2E8E1] flex flex-col min-h-[550px]">
+            <h2 className="text-xl font-bold text-slate-700 mb-6 flex items-center gap-2">
+              <Calendar size={22} className="text-[#5A8D50]" />
+              תנועות החודש
+            </h2>
+            <div className="flex-1 overflow-y-auto space-y-3 custom-scrollbar pr-1">
+              {transactions.length === 0 ? (
+                <div className="text-center py-20 opacity-30 flex flex-col items-center">
+                  <Leaf size={48} className="mb-2" />
+                  <p>אין עדיין תנועות בחודש זה</p>
+                </div>
+              ) : (
+                transactions.map(t => (
+                  <div key={t.id} className="group flex items-center justify-between p-4 bg-[#F9FCF8] rounded-2xl border border-[#EEF5EC] hover:bg-white hover:shadow-md transition-all">
+                    <div className="flex items-center gap-3">
+                      <div className={`p-2 rounded-xl ${t.type === 'income' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-500'}`}>
+                        {t.type === 'income' ? <ArrowUpCircle size={20} /> : <ArrowDownCircle size={20} />}
+                      </div>
+                      <div>
+                        <p className="font-bold text-slate-700 text-sm">{t.description}</p>
+                        <p className="text-[10px] text-slate-400 uppercase tracking-tighter">{t.date}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className={`font-bold ${t.type === 'income' ? 'text-emerald-600' : 'text-rose-500'}`}>
+                        {t.type === 'income' ? '+' : '-'}{t.amount.toLocaleString()} ₪
+                      </span>
+                      <button onClick={() => removeTransaction(t.id)} className="text-slate-200 hover:text-rose-500 opacity-0 group-hover:opacity-100 transition-all">
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="mt-6 pt-6 border-t border-slate-50 grid grid-cols-2 gap-3 text-center">
+              <div className="bg-emerald-50/50 p-3 rounded-2xl">
+                <p className="text-[10px] text-emerald-600 font-bold uppercase mb-1">הכנסות</p>
+                <p className="font-bold text-emerald-700">{totals.income.toLocaleString()} ₪</p>
+              </div>
+              <div className="bg-rose-50/50 p-3 rounded-2xl">
+                <p className="text-[10px] text-rose-500 font-bold uppercase mb-1">הוצאות</p>
+                <p className="font-bold text-rose-700">{totals.expenses.toLocaleString()} ₪</p>
+              </div>
+            </div>
+          </div>
+
+          {/* עמודה 3: ניהול חלומות */}
+          <div className="lg:col-span-4 space-y-6">
+            <div className="bg-white rounded-[2.5rem] p-8 shadow-sm border border-[#E2E8E1]">
+              <h2 className="text-xl font-bold text-slate-700 mb-6 flex items-center gap-2">
+                <Star size={22} className="text-yellow-500" />
+                רשימת חלומות
+              </h2>
+              <div className="space-y-4 mb-8">
+                <input 
+                  type="text" value={newDreamName} onChange={(e) => setNewDreamName(e.target.value)}
+                  placeholder="מה החלום?"
+                  className="w-full px-4 py-3 rounded-xl border border-slate-100 bg-slate-50 focus:bg-white outline-none text-sm transition-all"
+                />
+                <div className="flex gap-2">
+                  <input 
+                    type="number" value={newDreamCost} onChange={(e) => setNewDreamCost(e.target.value)}
+                    placeholder="כמה זה עולה?"
+                    className="flex-1 px-4 py-3 rounded-xl border border-slate-100 bg-slate-50 focus:bg-white outline-none text-sm transition-all"
+                  />
+                  <button onClick={addDream} className="bg-yellow-400 hover:bg-yellow-500 text-yellow-900 px-5 rounded-xl font-bold transition-all active:scale-95">
+                    <Plus size={20} />
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                {dreams.map(dream => {
+                  const advice = getDreamAdvice(dream.cost);
+                  return (
+                    <div key={dream.id} className="p-5 bg-white border border-[#F0F4F0] rounded-[2rem] shadow-sm relative group">
+                      <button onClick={() => removeDream(dream.id)} className="absolute left-4 top-4 text-slate-200 hover:text-rose-500 opacity-0 group-hover:opacity-100 transition-all">
+                        <Trash2 size={16} />
+                      </button>
+                      <h4 className="font-bold text-slate-700 mb-1">{dream.name}</h4>
+                      <div className="text-2xl font-black text-[#5A8D50] mb-4">{dream.cost.toLocaleString()} ₪</div>
+                      <div className={`flex items-start gap-2 p-3 rounded-2xl ${advice.bg} ${advice.color} text-[11px] leading-tight font-medium`}>
+                        <div className="mt-0.5">{advice.icon}</div>
+                        <span>{advice.text}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="bg-[#F1F4F9] rounded-[2rem] p-6 border border-[#D9E3F0] flex gap-4">
+              <div className="bg-white/50 p-3 rounded-2xl shrink-0">
+                <Info className="text-sky-600" />
+              </div>
+              <div className="text-xs text-sky-800 leading-relaxed text-right">
+                <p className="font-bold mb-1 italic">איך זה עובד?</p>
+                <p>החיסכון מחושב כאחוז מההכנסות שרשמת. ככל שתכניס יותר, סכום החיסכון יגדל אוטומטית. הכסף הפנוי לחלומות הוא רק מה שנשאר אחרי שחסכת.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <style>{`
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #E2E8E1; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #5A8D50; }
+        input[type="number"]::-webkit-inner-spin-button, 
+        input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+      `}</style>
+    </div>
+  );
+};
+
+export default App;
